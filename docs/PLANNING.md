@@ -13,10 +13,10 @@ I earned 100% on the original assignment during Arizona State University's Summe
 | Task | Target | Depends on | Reviewable outcome | Status / PR |
 | --- | --- | --- | --- | --- |
 | [CT-01](#ct-01) | Day 1 | - | Source manifest and site-period model | Complete · [#2](https://github.com/AlexanderDieguez/grammys-click-track/pull/2) |
-| [CT-02](#ct-02) | Days 1-2 | CT-01 | Traffic lift reconciled with Pandas | Planned |
+| [CT-02](#ct-02) | Days 1-2 | CT-01 | Traffic and engagement reconciled with Pandas | Complete · [#3](https://github.com/AlexanderDieguez/grammys-click-track/pull/3) |
 | [CT-03](#ct-03) | Day 2 | CT-01 landing setup | Audience profiles by property | Planned |
 | [CT-04](#ct-04) | Day 2 | CT-01 landing setup | Device mix by reporting period | Planned |
-| [CT-05](#ct-05) | Days 2-3 | CT-02, CT-03, CT-04 | First agent and measured baseline | Planned |
+| [CT-05](#ct-05) | Days 2-3 | CT-02, CT-03, CT-04 | Genie Space and measured baseline | Planned |
 | [CT-06](#ct-06) | Days 3-4 | CT-05 | Curation tested against the baseline | Planned |
 | [CT-07](#ct-07) | Day 5 | CT-05, CT-06 | Public demo and release evidence | Planned |
 
@@ -38,14 +38,16 @@ As an analyst, I want each day labeled with the property it represents so that I
 
 <a id="ct-02"></a>
 
-### CT-02 · Reproduce the traffic lift on source-flagged dates
+### CT-02 · Reconcile traffic and engagement with the original analysis
 
-As a reader, I want to reproduce the project's headline and see exactly which days form the comparison.
+As a digital strategy analyst, I want to check the event-day comparison and the engagement metrics behind the original recommendation.
 
 **Acceptance criteria**
 
 - Use the historical GRAMMY feed across the split. Count 13 days flagged `awards_night = 1` and 2,329 other days. Divide the two unrounded means of daily visitors.
-- Put the reference query under `evals/reference/` and compare its result with Pandas from the same snapshot. Both should round to **42.904111×** at six decimals. Record the observed comparison and label the 13 dates as source-flagged event days in the metric definition.
+- Put the reference query under `evals/reference/` and compare its result with Pandas from the same snapshot. Both should round to **42.904111x** at six decimals. Record the observed comparison and label the 13 dates as source-flagged event days in the metric definition.
+- List the flagged dates. For each of the three site periods, check session-weighted bounce and the unweighted mean of daily session durations against Task 7. Reproduce the daily pages-per-session series from Task 6 and distinguish its mean from the ratio of period totals.
+- Compare SQL with Pandas at the precision in [the metric definitions](DESIGN.md#metric-definitions). Record both observed outputs, any discrepancies and their resolution in the PR.
 
 <a id="ct-03"></a>
 
@@ -57,6 +59,7 @@ As an audience analyst, I want to compare age distributions across properties.
 
 - Publish `audience_age_profile` with one row per property and age band. Check six distinct bands per property and shares summing to 100% per property within floating-point tolerance.
 - Verify shares for ages 18-34 round to **51.50%** for GRAMMYs and **53.27%** for the Recording Academy. Record the source limitation that the profiles contain percentages without dates or individual visitor records.
+- Confirm unique property/band keys, valid percentage ranges and table and column descriptions. Record the largest age-band gap in percentage points. Verify results independently against the files.
 
 <a id="ct-04"></a>
 
@@ -68,19 +71,22 @@ As a digital strategist, I want the device mix for a specified period to use a c
 
 - Publish `daily_device_traffic` and verify 515 distinct dates per device. For April 1 through June 30, 2023, verify 91 dates per device.
 - Reproduce **68.16% mobile** from 973,700 mobile out of 1,428,482 total daily device visitor counts. Document that both figures use the device feeds and that summing daily counts can count the same person on multiple days.
+- Check device/date uniqueness, both reporting windows and nonnegative counts. Document the GRAMMY.com scope and the coverage mismatch with web engagement. Verify the period ratio independently.
 
 ## Stage 2 - Genie configuration and evaluation
 
 <a id="ct-05"></a>
 
-### CT-05 · Establish a baseline for the **Click Track** Genie agent
+### CT-05 · Create the Click Track Genie Space and establish baseline performance
 
-As the agent maintainer, I want to know what Genie can answer before adding examples or instructions.
+As a digital strategy analyst advising the Recording Academy, I want to ask follow-up questions and inspect the SQL before relying on the result.
 
 **Acceptance criteria**
 
+- Create Click Track in the Databricks UI and select the serverless SQL warehouse. Document the audience, decision, coverage, defaults and any generated context. Keep the first exploratory conversation separate from the score.
 - Attach the daily web view, age profile table, and daily device table. Record the baseline settings in `genie/setup.md` so another workspace user can recreate the configuration.
 - Define 8-10 cases in `evals/cases.csv`. Give each a stable ID and a reference query or written grading criteria. Include a numeric result, a question about the meaning of an event day, and a request for an age-by-device breakdown that the sources cannot supply.
+- Keep existing Unity Catalog comments. Defer agent-specific examples, synonyms, expressions and instructions. Inspect generated SQL, answers and limitations in fresh conversations, record the mode, and classify errors for CT-06. Keep native ratings separate from independent grades.
 - Run the suite before curation. Save the run date, data and configuration revisions, case outcomes, and observed passed/total in `evals/runs/`. Publish the score actually observed.
 
 <a id="ct-06"></a>
@@ -91,7 +97,7 @@ As an analyst, I want terminology such as "awards night" to yield an answer whos
 
 **Acceptance criteria**
 
-- Inspect the CT-05 answers and generated SQL. Use event-day wording as the candidate. If another case exposes a clearer issue, keep CT-06 and revise its title and scope to match that observation.
+- Inspect the CT-05 answers and generated SQL. Review feedback in Monitor if available. Use event-day wording as the candidate. If another case exposes a clearer issue, keep CT-06 and revise its title and scope to match that observation.
 - Commit the changed instruction or teaching example, its rationale, and a rerun on the same cases and data snapshot. Record corrected, unchanged, and regressed outcomes as applicable. Test a fresh paraphrase separately and retain one representative answer.
 - If the baseline already handles a candidate correctly, record that evidence. A passing answer or an unchanged suite score is a valid result.
 
@@ -114,7 +120,7 @@ As a reviewer, I want to follow one analyst question from plain language to a ch
 | --- | --- |
 | [Data contracts](DESIGN.md#data-contracts) | CT-01, CT-03, CT-04 |
 | [Metric definitions](DESIGN.md#metric-definitions) | CT-02, CT-03, CT-04 |
-| [Genie configuration](DESIGN.md#genie-configuration) | CT-05, CT-06 |
+| [Genie Space design and authoring](DESIGN.md#genie-configuration) | CT-05, CT-06 |
 | [Evaluation](DESIGN.md#evaluation) | CT-05, CT-06, CT-07 |
 | [Repository structure](DESIGN.md#repository-structure) | CT-01 through CT-07 as each artifact lands |
 | [Documentation maintenance](DESIGN.md#documentation-maintenance) | All tasks, with public walkthrough and links checked in CT-07 |
