@@ -12,7 +12,7 @@ I earned 100% on the original assignment during Arizona State University's Summe
 
 | Task | Target | Depends on | Reviewable outcome | Status / PR |
 | --- | --- | --- | --- | --- |
-| [CT-01](#ct-01) | Day 1 | - | Source manifest and site-period model | Planned |
+| [CT-01](#ct-01) | Day 1 | - | Source manifest and site-period model | In progress |
 | [CT-02](#ct-02) | Days 1-2 | CT-01 | Traffic lift reconciled with Pandas | Planned |
 | [CT-03](#ct-03) | Day 2 | CT-01 landing setup | Audience profiles by property | Planned |
 | [CT-04](#ct-04) | Day 2 | CT-01 landing setup | Device mix by reporting period | Planned |
