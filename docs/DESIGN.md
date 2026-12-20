@@ -1,6 +1,6 @@
 # Click Track - Module Design
 
-> **Status:** Click Track's first prototype (`v0.1.0`) is in development. The original Python analysis and daily web model are complete. The audience and device tables, Genie configuration, and benchmark runs are planned. [Implementation plan](PLANNING.md)
+> **Status:** Click Track's first prototype (`v0.1.0`) is in development. The original Python analysis, daily web model and audience age table are complete. The device table, Genie configuration and benchmark runs are planned. [Implementation plan](PLANNING.md)
 
 ## 1. Executive summary
 
@@ -49,6 +49,8 @@ The prototype uses a personal Databricks Free Edition workspace and a serverless
 **Site-period rule.** A row from the Recording Academy feed receives `ra_post_split`. A row from the GRAMMY feed before February 1, 2022, receives `combined_pre_split`. The remaining GRAMMY rows receive `grammy_post_split`. January 31 therefore has one combined-site row and February 1 has two property rows. An inner join on date would drop the pre-split days and put both post-split properties on the same row. [Pinned source snapshot](https://github.com/seoyeong643/Grammy-Awards-Website-Audience-Analysis/tree/d3fbe1d62adca6d6c1c9a859913abcb8f8c63065/datasets)
 
 **What the overlap revealed.** I found 485 dates with two reporting properties. On 12 of those dates, the two sources disagree on `awards_week`. For a question about traffic during awards week, the choice of property can change which days count. I kept each feed's original flag in the view.
+
+**Audience age.** The [age table](../sql/02_audience_age.sql) uses `site_name` and `age_group` as its key. Each `pct_visitors` value gives the percentage of that site's audience in one age band. The [reference queries](../evals/reference/03_age.sql) show that the largest difference between sites is 2.03 percentage points. Visitors aged 25 through 34 account for 26.16% of the RecordingAcademy.com audience and 24.13% of the GRAMMY.com audience. The profiles are undated, so they cannot show a change over time.
 
 **What Genie will see.** The web source for the first agent will be `daily_web_performance`. Its column comments explain the site labels and the scope of visitor counts. A metric view becomes useful if multiple consumers need to share aggregate definitions such as session-weighted bounce rate.
 
