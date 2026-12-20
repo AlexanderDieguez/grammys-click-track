@@ -1,10 +1,10 @@
 # Click Track - Module Design
 
-> **Status:** Design for Click Track's first working prototype (`v0.1.0`). The original analysis is complete. The Unity Catalog objects, Genie configuration, and benchmark runs below are planned. [Implementation plan](PLANNING.md)
+> **Status:** Click Track's first prototype (`v0.1.0`) is in development. The original Python analysis and daily web model are complete. The audience and device tables, Genie configuration, and benchmark runs are planned. [Implementation plan](PLANNING.md)
 
 ## 1. Executive summary
 
-In February 2022, GRAMMY.com changed from a combined website to one of two properties serving different audiences. **Click Track** will let a digital strategy analyst ask questions such as how traffic and engagement differed across that split, inspect the generated SQL, and check the answer against the original Python analysis. A reviewer without workspace access will be able to follow similar questions through a public demo and reference query. I'm following Databricks Academy's [Building Reliable Conversational Agents with Genie](https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5222) and applying what I learn to my original GRAMMYs analysis.
+In February 2022, GRAMMY.com changed from a combined website to one of two properties serving different audiences. **Click Track** will let a digital strategist ask follow-up questions about the split in plain English, inspect the generated SQL, and check the answer against the original Python analysis. A reviewer without workspace access will be able to follow similar questions through a public demo and reference query. I'm following Databricks Academy's [Building Reliable Conversational Agents with Genie](https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5222) and applying what I learn to my original GRAMMYs analysis.
 
 The [original assignment notebook](original-analysis/AlexanderDieguez-Analyzing-Website-Performance-Grammys.ipynb) is preserved with its submitted code and saved outputs. I completed the original analysis through Arizona State University's Summer 2026 Global Career Accelerator Program and earned 100% on the assignment. I'm using the notebook's results to check whether Genie can answer the same questions correctly.
 
@@ -34,7 +34,7 @@ flowchart TD
     O --> E
 ```
 
-The first release targets a personal Databricks Free Edition workspace and a serverless SQL warehouse. Upload the recovered files to `/Volumes/<catalog>/grammys_case/landing/`. The schema name is part of the project design. The catalog name depends on the workspace. Preserve source filenames when loading CSVs, use explicit types, and check the inputs before replacing the corresponding Delta table. Reloading the same snapshot should produce the same counts and keys.
+The prototype uses a personal Databricks Free Edition workspace and a serverless SQL warehouse. The [source manifest](../data/README.md) identifies the six CSVs in `/Volumes/<catalog>/grammys_case/landing/`. The [web load](../sql/01_site_periods.sql) checks all six hashes and stages the two daily feeds with explicit types. It validates the staged rows before replacing `grammys_case.bronze_web_daily`, a managed Delta table. The standard SQL view `grammys_case.daily_web_performance` assigns each row to a reporting property. The catalog name depends on the workspace.
 
 <a id="data-contracts"></a>
 
@@ -47,6 +47,10 @@ The first release targets a personal Databricks Free Edition workspace and a ser
 | `daily_device_traffic` · Delta table | `desktop_users.csv` and `mobile_users.csv`. One row per activity date and device type. | GRAMMY.com only. Both series cover 515 dates, from February 1, 2022, through June 30, 2023. Use the device feeds for both parts of a device share. |
 
 **Site-period rule.** A row from the Recording Academy feed receives `ra_post_split`. A row from the GRAMMY feed before February 1, 2022, receives `combined_pre_split`. The remaining GRAMMY rows receive `grammy_post_split`. January 31 therefore has one combined-site row and February 1 has two property rows. An inner join on date would drop the pre-split days and put both post-split properties on the same row. [Pinned source snapshot](https://github.com/seoyeong643/Grammy-Awards-Website-Audience-Analysis/tree/d3fbe1d62adca6d6c1c9a859913abcb8f8c63065/datasets)
+
+**What the overlap revealed.** I found 485 dates with two reporting properties. On 12 of those dates, the two sources disagree on `awards_week`. For a question about traffic during awards week, the choice of property can change which days count. I kept each feed's original flag in the view.
+
+**What Genie will see.** The web source for the first agent will be `daily_web_performance`. Its column comments explain the site labels and the scope of visitor counts. A metric view becomes useful if multiple consumers need to share aggregate definitions such as session-weighted bounce rate.
 
 <a id="metric-definitions"></a>
 
@@ -104,7 +108,8 @@ grammys-click-track/
 │   └── demo.md
 ├── data/
 │   └── README.md          # Source manifest and upload steps
-├── sql/                   # Table and view definitions, with data checks
+├── sql/
+│   └── 01_site_periods.sql # Web feed load, site-period view, and data checks
 ├── genie/
 │   ├── setup.md           # Workspace configuration
 │   ├── instructions.md    # Metric definitions and answer guidance
