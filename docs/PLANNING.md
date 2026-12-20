@@ -15,7 +15,7 @@ I earned 100% on the original assignment during Arizona State University's Summe
 | [CT-01](#ct-01) | Day 1 | - | Source manifest and site-period model | Complete · [#2](https://github.com/AlexanderDieguez/grammys-click-track/pull/2) |
 | [CT-02](#ct-02) | Days 1-2 | CT-01 | Traffic and engagement reconciled with Pandas | Complete · [#3](https://github.com/AlexanderDieguez/grammys-click-track/pull/3) |
 | [CT-03](#ct-03) | Day 2 | CT-01 landing setup | Audience profiles by property | Complete · [#4](https://github.com/AlexanderDieguez/grammys-click-track/pull/4) |
-| [CT-04](#ct-04) | Day 2 | CT-01 landing setup | Device mix by reporting period | Planned |
+| [CT-04](#ct-04) | Day 2 | CT-01 landing setup | Device mix by reporting period | Complete · [#5](https://github.com/AlexanderDieguez/grammys-click-track/pull/5) |
 | [CT-05](#ct-05) | Days 2-3 | CT-02, CT-03, CT-04 | Genie Space and measured baseline | Planned |
 | [CT-06](#ct-06) | Days 3-4 | CT-05 | Curation tested against the baseline | Planned |
 | [CT-07](#ct-07) | Day 5 | CT-05, CT-06 | Public demo and release evidence | Planned |
