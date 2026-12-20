@@ -4,7 +4,7 @@
 
 ## 1. Executive summary
 
-In February 2022, GRAMMY.com changed from a combined website to one of two properties serving different audiences. **Click Track** will let a digital strategist ask follow-up questions about the split in plain English, inspect the generated SQL, and check the answer against the original Python analysis. A reviewer without workspace access will be able to follow similar questions through a public demo and reference query. I'm following Databricks Academy's [Building Reliable Conversational Agents with Genie](https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5222) and applying what I learn to my original GRAMMYs analysis.
+In February 2022, GRAMMY.com changed from a combined website to one of two properties serving different audiences. **Click Track** will let a digital strategy analyst advising Recording Academy leadership ask follow-up questions about the split in plain English, inspect the generated SQL, and check the answer against the original Python analysis. A reviewer without workspace access will be able to follow similar questions through a public demo and reference query. I'm following Databricks Academy's [Building Reliable Conversational Agents with Genie](https://www.databricks.com/training/catalog/building-reliable-conversational-agents-with-genie-5222) and applying what I learn to my original GRAMMYs analysis.
 
 The [original assignment notebook](original-analysis/AlexanderDieguez-Analyzing-Website-Performance-Grammys.ipynb) is preserved with its submitted code and saved outputs. I completed the original analysis through Arizona State University's Summer 2026 Global Career Accelerator Program and earned 100% on the assignment. I'm using the notebook's results to check whether Genie can answer the same questions correctly.
 
@@ -62,20 +62,42 @@ These are reference results from the recovered assignment data. A Databricks run
 | --- | --- | --- |
 | How much higher was traffic on source-flagged days? | In the historical GRAMMY feed, divide mean daily visitors for `awards_night = 1` by mean daily visitors for `awards_night = 0`. Round after dividing. | 13 flagged days and 2,329 other days give **42.904111x**. |
 | How did engagement differ across properties? | Within each site period, calculate `100 * SUM(bounced_sessions) / SUM(sessions)`. For duration, reproduce the notebook's unweighted mean of daily average session durations. | For the combined site, GRAMMY.com, and the Recording Academy, respectively: bounce **41.58%, 40.16%, 33.67%** and duration **102.85 s, 82.99 s, 128.50 s**. Counts are **1,857, 485, 485** site-days. |
+| How many pages did visitors view per session? | Task 6 plots daily `pageviews / sessions`. For a typical day, take the unweighted mean of those daily ratios. For the full period, divide total pageviews by total sessions. | New checks in combined, GRAMMY.com and Academy order. Daily means **1.5891, 2.1383, 2.7834**. Period ratios **1.8606, 2.2533, 2.7793**. |
 | What share of each audience was aged 18-34? | Add the 18-24 and 25-34 percentages within each site profile. | **51.50%** GRAMMYs and **53.27%** Recording Academy. |
 | What share of GRAMMY.com device traffic was mobile in Q2 2023? | Sum mobile visitor counts over April 1 through June 30 and divide by summed mobile plus desktop counts over those same 91 days. | **973,700 / 1,428,482 = 68.16%**. A visitor can appear on multiple days. |
+
+**Comparability.** Pageviews include repeat views. I kept the two pre-split days with fewer pageviews than sessions and the June 2022 spike. The original charts show daily ratios. The period summaries are additional checks. Keep full precision until display. A bounce rate weights sessions, while the notebook gives each day equal weight for duration. Comparisons across different periods describe changes and cannot establish causation.
 
 **What the event flag measures.** The historical feed flags November 15, 2022, a nominations announcement. For "How much traffic did the ceremony get?", Genie should ask which event the analyst means or explain that a ceremony-only answer requires a verified awards calendar. It can give the 42.90x result when it identifies the source flag and comparison population. [Recording Academy announcement](https://www.grammy.com/news/2023-grammys-air-date-nominations-announced-65th-grammy-awards/)
 
 <a id="genie-configuration"></a>
 
-## 4. Genie configuration
+## 4. Genie Space design and authoring
 
-Attach the three queryable sources in Section 2.1. At baseline, record the attached objects and settings used in the Genie UI. During curation, add the vocabulary, instructions, and example SQL that address observed misunderstandings. For example, "legacy site" can map to `combined_pre_split`, while "historical GRAMMY feed" includes both GRAMMY periods. Store the precise teaching examples in `genie/examples/`.
+### 4.1 Audience and decision
 
-The agent should identify the reporting property, date window where available, and aggregation for an answer. For "What share of mobile visitors were aged 18-34?", it can report the two separate summaries and explain that the sources lack a joint age-by-device breakdown. For "Did splitting the sites cause better engagement?", it can describe the before/after measures and explain that the comparison alone cannot establish cause.
+A digital strategy analyst is preparing a briefing for Ray Starck, the VP of Digital Strategy in the assignment, and Recording Academy leadership. Should the two sites stay separate, recombine, or improve navigation between them? Click Track will help the analyst check the evidence. The maintainer verifies the numbers and reviews unsupported claims.
 
-The initial release records the manual configuration in Git. The live Genie object is managed in the workspace. A native bundle export is a later option if deployment becomes a project goal. [Databricks Git folder asset support](https://docs.databricks.com/aws/en/repos/supported-artifact-types)
+### 4.2 Authoring process
+
+I adapted the six steps in Databricks Academy's *Creating and Exploring a Genie Space*, Part 1, to this project. The current [Genie Agent](https://docs.databricks.com/aws/en/genie-agents/set-up) is the Genie Space in the course.
+
+| Step | How I will apply it |
+| --- | --- |
+| 1. Define the decision and questions | Use Tasks 3 through 9 and LevelUp to draft questions about traffic, pages per session, bounce, duration, age, mobile share and the limits of the evidence. Treat these as assignment-derived until a user validates them. |
+| 2. Select the smallest data set | Attach only the three objects in Section 2.1. Each answers a question at its own level of detail. Joining age shares or two device rows to a site-day could repeat counts. |
+| 3. Describe the data | Retain Unity Catalog comments. After the baseline, test agent-specific synonyms such as "legacy site" for `combined_pre_split` only if the evidence warrants them. The historical GRAMMY feed spans both GRAMMY periods. |
+| 4. Define business rules in SQL | Keep independent reference SQL in `evals/reference/`. After measurement, consider a SQL expression for session-weighted bounce or a separate example with date parameters. Keep evaluation prompts out of teaching examples. |
+| 5. Use brief global guidance | Reserve text for behavior such as asking which event a user means or labeling coverage. Keep each calculation in one definition. |
+| 6. Evaluate and iterate | Inspect generated SQL and answers, review feedback in Monitor, change one thing and rerun the same cases. Seek a fresh phrasing from another user when available. |
+
+### 4.3 Boundaries and baseline
+
+If asked for age by device, age-specific engagement, or unique annual visitors, explain the missing joint observations or identifiers. The separate AMA image supplies no queryable competitor feed. Device counts cover June 2023, while web engagement stops on May 31. Label partial periods explicitly. The 13 historical event flags include nominations. Ask for a verified calendar for a ceremony-only analysis.
+
+CT-05 measures an uncurated Genie agent over curated Unity Catalog data. Record defaults, automatically added context and the selected mode. Defer optional suggestions, agent-specific metadata, synonyms, SQL examples, expressions and instructions until the baseline is archived. Keep exact setup notes in `genie/setup.md`. The live configuration stays in Databricks. Consider a metric view in a separate experiment if a shared KPI needs one definition across consumers or if repeated aggregation errors warrant it.
+
+[Authoring guidance](https://docs.databricks.com/aws/en/genie-agents/best-practices) · [Implementation steps](PLANNING.md#ct-05)
 
 <a id="evaluation"></a>
 
@@ -88,7 +110,7 @@ The initial release records the manual configuration in Git. The live Genie obje
 | Curation | Change one observed misunderstanding and rerun the same cases on the same snapshot. Keep exact test prompts out of teaching examples. Inspect a fresh paraphrase and preserve any regression. | CT-06 |
 | Walkthrough | Show a real question, the generated SQL and result, and the reference check. Test a conversational follow-up separately from the benchmark suite. | CT-07 |
 
-For the event-day case, a correct number with an incorrect "ceremony nights" label misses part of the question. Use both reference SQL and a written criterion covering that distinction. Record the actual result even when the score stays the same. [Databricks benchmark documentation](https://docs.databricks.com/aws/en/genie-agents/monitor)
+Record exploratory conversations separately. Keep any platform rating alongside the independent review of SQL and wording. Explain disagreements. For the event-day case, a correct number with an incorrect "ceremony nights" label misses part of the question. Use both reference SQL and a written criterion covering that distinction. Record the actual result even when the score stays the same. [Databricks benchmark documentation](https://docs.databricks.com/aws/en/genie-agents/monitor)
 
 <a id="repository-structure"></a>
 
@@ -106,10 +128,14 @@ grammys-click-track/
 │   ├── original-analysis/
 │   │   └── AlexanderDieguez-Analyzing-Website-Performance-Grammys.ipynb
 │   └── demo.md
+├── checks/
+│   └── verify_snapshot.py # Independent Pandas check against the six files
 ├── data/
 │   └── README.md          # Source manifest and upload steps
 ├── sql/
-│   └── 01_site_periods.sql # Web feed load, site-period view, and data checks
+│   ├── 01_site_periods.sql # Web feed load and site periods
+│   ├── 02_audience_age.sql # Undated audience profiles
+│   └── 03_device_traffic.sql # Daily GRAMMY.com device counts
 ├── genie/
 │   ├── setup.md           # Workspace configuration
 │   ├── instructions.md    # Metric definitions and answer guidance
