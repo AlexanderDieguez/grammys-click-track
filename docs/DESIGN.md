@@ -1,6 +1,6 @@
 # Click Track - Module Design
 
-> **Status:** Click Track's first prototype (`v0.1.0`) is in development. The original Python analysis, daily web model and audience age table are complete. The device table, Genie configuration and benchmark runs are planned. [Implementation plan](PLANNING.md)
+> **Status:** Click Track's first prototype (`v0.1.0`) is in development. The original Python analysis and all three data sources are complete. The daily web view, audience age table and device traffic table are ready for Genie configuration and the first benchmark run. [Implementation plan](PLANNING.md)
 
 ## 1. Executive summary
 
@@ -51,6 +51,8 @@ The prototype uses a personal Databricks Free Edition workspace and a serverless
 **What the overlap revealed.** I found 485 dates with two reporting properties. On 12 of those dates, the two sources disagree on `awards_week`. For a question about traffic during awards week, the choice of property can change which days count. I kept each feed's original flag in the view.
 
 **Audience age.** The [age table](../sql/02_audience_age.sql) uses `site_name` and `age_group` as its key. Each `pct_visitors` value gives the percentage of that site's audience in one age band. The [reference queries](../evals/reference/03_age.sql) show that the largest difference between sites is 2.03 percentage points. Visitors aged 25 through 34 account for 26.16% of the RecordingAcademy.com audience and 24.13% of the GRAMMY.com audience. The profiles are undated, so they cannot show a change over time.
+
+**Device mix.** The [device table](../sql/03_device_traffic.sql) uses `activity_date` and `device_type` as its key. Each `visitors` value counts GRAMMY.com visitors for one device category on one day. The web feeds end on May 31, 2023, so using them for Q2 would leave out June. The [device queries](../evals/reference/04_device.sql) use the mobile and desktop feeds for all 91 days. A person can contribute to the count on multiple days.
 
 **What Genie will see.** The web source for the first agent will be `daily_web_performance`. Its column comments explain the site labels and the scope of visitor counts. A metric view becomes useful if multiple consumers need to share aggregate definitions such as session-weighted bounce rate.
 
